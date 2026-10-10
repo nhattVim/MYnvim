@@ -152,6 +152,15 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end,
 })
 
+-- Treesitter
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = "*",
+    callback = function(args)
+        -- Use pcall to avoid errors if filetype doesn't have a parser
+        pcall(vim.treesitter.start, args.buf)
+    end,
+})
+
 --------------------------------------------------------- User CMD  ---------------------------------------------------------
 
 -- command to compile debug file for cpp
