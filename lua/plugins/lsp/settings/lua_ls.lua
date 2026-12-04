@@ -6,6 +6,7 @@ return {
             },
             diagnostics = {
                 globals = { "vim", "Snacks", "require" },
+                disable = { "missing-fields" },
             },
             runtime = {
                 version = "LuaJIT",

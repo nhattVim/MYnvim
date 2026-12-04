@@ -112,7 +112,6 @@ return {
         cmd = "NeoCodeium",
         config = function()
             local neocodeium = require("neocodeium")
-            ---@diagnostic disable-next-line: missing-fields
             neocodeium.setup({ silent = true })
 
             vim.api.nvim_create_autocmd("User", {

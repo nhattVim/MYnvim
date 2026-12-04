@@ -8,12 +8,14 @@ import datetime
 import json
 import os
 import re
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-PLUGINS_DIR = Path("lua/plugins")
-README_PATH = Path("README.md")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PLUGINS_DIR = REPO_ROOT / "lua" / "plugins"
+README_PATH = REPO_ROOT / "README.md"
 
 PLUGINS_START = "<!-- PLUGINS:START -->"
 PLUGINS_END = "<!-- PLUGINS:END -->"
@@ -58,12 +60,13 @@ NON_REPO_PREFIXES = (
     "others/",
 )
 
-REPO_RE = re.compile(r"""["']([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)["']""")
+REPO_RE = re.compile(r"""^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$""")
 GROUP_TAG_RE = re.compile(r"""^\s*--\s*@(?:group|category)\s*:\s*(.+?)\s*$""", re.IGNORECASE)
+NON_PLUGIN_TABLE_KEYS = {"opts", "keys", "cmd", "ft", "event", "settings", "build", "config", "init"}
 
 
 def strip_block_comments(text: str) -> str:
-    return re.sub(r"--\[\[.*?\]\]", "", text, flags=re.DOTALL)
+    return re.sub(r"--\[(=*)\[.*?\]\1\]", "", text, flags=re.DOTALL)
 
 
 def detect_group_from_path(path: Path, content: str) -> str | None:
@@ -82,12 +85,10 @@ def detect_group_from_path(path: Path, content: str) -> str | None:
     return None
 
 
-def is_valid_repo_candidate(repo: str, line: str) -> bool:
+def is_valid_repo_name(repo: str) -> bool:
+    if not REPO_RE.match(repo):
+        return False
     if repo.startswith((".", "$", "/")) or any(repo.startswith(p) for p in NON_REPO_PREFIXES):
-        return False
-    if "://" in line and f"://{repo}" in line:
-        return False
-    if "/" not in repo:
         return False
     owner, name = repo.split("/", 1)
     if not owner or not name:
@@ -95,13 +96,39 @@ def is_valid_repo_candidate(repo: str, line: str) -> bool:
     # Ignore file globs or non-repo asset paths
     if name.endswith((".jar", ".json", ".png", ".md")) or owner in {"extension", "server", "plugins"}:
         return False
-    # Must look like a plugin spec entry rather than an arbitrary key/module string
-    stripped = line.split("--", 1)[0].strip()
-    if stripped.startswith(f'"{repo}"') or stripped.startswith(f"'{repo}'"):
-        return True
-    if re.search(rf"""(?:^\{{|[,=]\s*\{{|\bdependencies\s*=\s*\{{?)\s*["']{re.escape(repo)}["']""", stripped):
-        return True
-    return False
+    return True
+
+
+def _extract_lua_string(text: str, start: int) -> tuple[str, int]:
+    quote = text[start]
+    i = start + 1
+    chars: list[str] = []
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "\\":
+            if i + 1 < n:
+                chars.append(text[i + 1])
+                i += 2
+                continue
+        elif ch == quote:
+            return "".join(chars), i + 1
+        elif ch == "\n":
+            return "".join(chars), i
+        chars.append(ch)
+        i += 1
+    return "".join(chars), n
+
+
+def _match_long_bracket(text: str, pos: int) -> int | None:
+    if pos >= len(text) or text[pos] != "[":
+        return None
+    j = pos + 1
+    while j < len(text) and text[j] == "=":
+        j += 1
+    if j < len(text) and text[j] == "[":
+        return j - pos - 1
+    return None
 
 
 def extract_plugins(file_path: Path) -> list[dict]:
@@ -109,34 +136,147 @@ def extract_plugins(file_path: Path) -> list[dict]:
     cleaned = strip_block_comments(raw)
     explicit_group = detect_group_from_path(file_path, cleaned)
 
-    found = []
-    lines = cleaned.splitlines()
-    for idx, line in enumerate(lines):
-        code_part, _, comment_part = line.partition("--")
-        for match in REPO_RE.finditer(code_part):
-            repo = match.group(1)
-            if not is_valid_repo_candidate(repo, line):
-                continue
+    found: list[dict] = []
+    # Each scope tracks a `{ ... }` table:
+    # is_deps: inside `dependencies = { ... }` (or nested inside one)
+    # in_non_plugin: inside `opts = { ... }`, `keys = { ... }`, etc.
+    # items: plugins whose primary string was found directly in this scope
+    # optional: whether `optional = true` was seen directly in this scope
+    brace_stack: list[dict] = []
+    recent_tokens: list[str] = []
+    n = len(cleaned)
+    i = 0
 
-            # Check nearby lines for `optional = true` or `-- ... (Optional)`
-            window = "\n".join(lines[idx : min(idx + 4, len(lines))])
-            is_optional = bool(
-                re.search(r"\boptional\b", comment_part, re.IGNORECASE)
-                or re.search(r"\boptional\s*=\s*true\b", window)
+    while i < n:
+        ch = cleaned[i]
+
+        # Skip whitespace
+        if ch.isspace():
+            i += 1
+            continue
+
+        # Single-line comment: check for `optional` on the same line for any item added on this line
+        if ch == "-" and i + 1 < n and cleaned[i + 1] == "-":
+            line_end = cleaned.find("\n", i)
+            if line_end == -1:
+                line_end = n
+            comment = cleaned[i + 2 : line_end]
+            if re.search(r"\boptional\b", comment, re.IGNORECASE) and brace_stack:
+                for entry in reversed(found):
+                    if entry["_line_start"] <= i:
+                        if entry["_line_end"] == line_end:
+                            entry["optional"] = True
+                        else:
+                            break
+            i = line_end
+            continue
+
+        # Long bracket string `[[...]]` / `[=[...]=]`
+        eq_count = _match_long_bracket(cleaned, i)
+        if eq_count is not None:
+            close_pat = "]" + ("=" * eq_count) + "]"
+            end_idx = cleaned.find(close_pat, i + eq_count + 2)
+            i = (end_idx + len(close_pat)) if end_idx != -1 else n
+            recent_tokens.append("<str>")
+            continue
+
+        # Quoted string
+        if ch in ('"', "'"):
+            val, next_i = _extract_lua_string(cleaned, i)
+            assigned_key = (
+                recent_tokens[-2]
+                if len(recent_tokens) >= 2 and recent_tokens[-1] == "="
+                else None
             )
+            in_non_plugin = bool(brace_stack and brace_stack[-1]["in_non_plugin"])
+            if not in_non_plugin and is_valid_repo_name(val):
+                is_positional = assigned_key is None and bool(brace_stack)
+                is_deps_assign = assigned_key == "dependencies"
+                if is_positional or is_deps_assign:
+                    parent_is_deps = bool(brace_stack and brace_stack[-1]["is_deps"])
+                    in_deps = (is_deps_assign or parent_is_deps) and file_path.name != "deps.lua"
+                    line_end = cleaned.find("\n", next_i)
+                    if line_end == -1:
+                        line_end = n
+                    entry = {
+                        "repo": val,
+                        "group": explicit_group,
+                        "optional": False,
+                        "in_deps": in_deps,
+                        "_line_start": i,
+                        "_line_end": line_end,
+                    }
+                    found.append(entry)
+                    if brace_stack and is_positional:
+                        brace_stack[-1]["items"].append(entry)
+            recent_tokens.append("<str>")
+            i = next_i
+            continue
 
-            # Dependencies inside `dependencies = { ... }` are lower priority for group ownership
-            context_before = "\n".join(lines[max(0, idx - 8) : idx + 1])
-            in_deps_block = bool(re.search(r"\bdependencies\s*=\s*\{", context_before)) and file_path.name != "deps.lua"
-
-            found.append(
+        # Open brace `{`
+        if ch == "{":
+            assigned_key = (
+                recent_tokens[-2]
+                if len(recent_tokens) >= 2 and recent_tokens[-1] == "="
+                else None
+            )
+            parent_is_deps = bool(brace_stack and brace_stack[-1]["is_deps"])
+            parent_non_plugin = bool(brace_stack and brace_stack[-1]["in_non_plugin"])
+            brace_stack.append(
                 {
-                    "repo": repo,
-                    "group": explicit_group,
-                    "optional": is_optional,
-                    "in_deps": in_deps_block,
+                    "is_deps": parent_is_deps or (assigned_key == "dependencies"),
+                    "in_non_plugin": parent_non_plugin or (assigned_key in NON_PLUGIN_TABLE_KEYS),
+                    "items": [],
+                    "optional": False,
                 }
             )
+            recent_tokens.clear()
+            i += 1
+            continue
+
+        # Close brace `}`
+        if ch == "}":
+            if brace_stack:
+                scope = brace_stack.pop()
+                if scope["optional"]:
+                    for item in scope["items"]:
+                        item["optional"] = True
+            recent_tokens.clear()
+            i += 1
+            continue
+
+        # Identifiers / keywords
+        if ch.isalpha() or ch == "_":
+            j = i + 1
+            while j < n and (cleaned[j].isalnum() or cleaned[j] == "_"):
+                j += 1
+            ident = cleaned[i:j]
+            if (
+                ident == "true"
+                and len(recent_tokens) >= 2
+                and recent_tokens[-1] == "="
+                and recent_tokens[-2] == "optional"
+                and brace_stack
+            ):
+                brace_stack[-1]["optional"] = True
+            recent_tokens.append(ident)
+            if len(recent_tokens) > 4:
+                recent_tokens = recent_tokens[-4:]
+            i = j
+            continue
+
+        # Punctuation / operators
+        if ch in ("=", ",", ";"):
+            recent_tokens.append(ch)
+            if len(recent_tokens) > 4:
+                recent_tokens = recent_tokens[-4:]
+        else:
+            recent_tokens.clear()
+        i += 1
+
+    for entry in found:
+        entry.pop("_line_start", None)
+        entry.pop("_line_end", None)
     return found
 
 
@@ -177,8 +317,10 @@ def fetch_repo_info(repo: str, token: str | None, offline: bool, fallback_descs:
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             return None
+        print(f"Warning: GitHub API error {exc.code} for {repo}: {exc.reason}", file=sys.stderr)
         return {"description": fallback_descs.get(repo, ""), "topics": []}
-    except Exception:
+    except Exception as exc:
+        print(f"Warning: Failed to fetch metadata for {repo}: {exc}", file=sys.stderr)
         return {"description": fallback_descs.get(repo, ""), "topics": []}
 
 

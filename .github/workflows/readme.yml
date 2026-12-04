@@ -34,7 +34,7 @@ jobs:
           if [ "${{ github.event.inputs.force_update }}" = "true" ]; then
             FORCE_FLAG="--force"
           fi
-          python3 .github/scripts/generate_readme.py $FORCE_FLAG
+          python3 -B .github/scripts/generate_readme.py $FORCE_FLAG
 
       - name: Commit & Push if changed
         if: steps.generate.outputs.changed == 'true'
