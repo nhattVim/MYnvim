@@ -1,4 +1,4 @@
-<!-- LAST_UPDATED:START --><p align='right'><em>Last updated: 2026-12-04 09:56 UTC+7</em></p><!-- LAST_UPDATED:END -->
+<!-- LAST_UPDATED:START --><p align='right'><em>Last updated: 2026-12-04 11:41 UTC+7</em></p><!-- LAST_UPDATED:END -->
 
 <div align="center">
     <h1>MYnvim 💫</h1>
@@ -123,7 +123,7 @@ sudo docker start -ai MYnvim
 
 | Name | Description | Optional? |
 | ---- | ----------- | --------- |
-| [folke/snacks.nvim](https://github.com/folke/snacks.nvim) |  |  |
+| [folke/snacks.nvim](https://github.com/folke/snacks.nvim) | 🍿 A collection of QoL plugins for Neovim |  |
 | [kevinhwang91/promise-async](https://github.com/kevinhwang91/promise-async) | Promise & Async in Lua |  |
 | [MunifTanjim/nui.nvim](https://github.com/MunifTanjim/nui.nvim) | UI Component Library for Neovim. |  |
 | [nhattVim/check-deps.nvim](https://github.com/nhattVim/check-deps.nvim) | A lightweight Neovim plugin to check for external dependencies and help install them. |  |
@@ -136,11 +136,11 @@ sudo docker start -ai MYnvim
 | Name | Description | Optional? |
 | ---- | ----------- | --------- |
 | [chrisgrieser/nvim-scissors](https://github.com/chrisgrieser/nvim-scissors) | Automagical editing and creation of snippets. |  |
-| [folke/lazydev.nvim](https://github.com/folke/lazydev.nvim) |  |  |
+| [folke/lazydev.nvim](https://github.com/folke/lazydev.nvim) | Faster LuaLS setup for Neovim |  |
 | [L3MON4D3/LuaSnip](https://github.com/L3MON4D3/LuaSnip) | Snippet Engine for Neovim written in Lua. |  |
 | [monkoose/neocodeium](https://github.com/monkoose/neocodeium) | free AI completion plugin for neovim | _Optional_ |
 | [rafamadriz/friendly-snippets](https://github.com/rafamadriz/friendly-snippets) | Set of preconfigured snippets for different languages. |  |
-| [saghen/blink.cmp](https://github.com/saghen/blink.cmp) |  |  |
+| [saghen/blink.cmp](https://github.com/saghen/blink.cmp) | Performant, batteries-included completion plugin for Neovim |  |
 
 ## Editor & Navigation Plugins
 
@@ -150,16 +150,16 @@ sudo docker start -ai MYnvim
 | [andymass/vim-matchup](https://github.com/andymass/vim-matchup) | vim match-up: even better % :facepunch: navigate and highlight matching words :facepunch: modern matchit and matchparen.  Supports both vim and neovim + tree-sitter. |  |
 | [booperlv/nvim-gomove](https://github.com/booperlv/nvim-gomove) | A complete plugin for moving and duplicating blocks and lines, with complete fold handling, reindenting, and undoing in one go. |  |
 | [chentoast/marks.nvim](https://github.com/chentoast/marks.nvim) | A better user experience for viewing and interacting with Vim marks. |  |
-| [folke/flash.nvim](https://github.com/folke/flash.nvim) |  |  |
+| [folke/flash.nvim](https://github.com/folke/flash.nvim) | Navigate your code with search labels, enhanced character motions and Treesitter integration |  |
 | [folke/todo-comments.nvim](https://github.com/folke/todo-comments.nvim) | ✅  Highlight, list and search todo comments in your projects | _Optional_ |
-| [folke/ts-comments.nvim](https://github.com/folke/ts-comments.nvim) |  |  |
+| [folke/ts-comments.nvim](https://github.com/folke/ts-comments.nvim) | Tiny plugin to enhance Neovim's native comments |  |
 | [karb94/neoscroll.nvim](https://github.com/karb94/neoscroll.nvim) | Smooth scrolling neovim plugin written in lua |  |
 | [kevinhwang91/nvim-ufo](https://github.com/kevinhwang91/nvim-ufo) | Not UFO in the sky, but an ultra fold in Neovim. |  |
 | [kylechui/nvim-surround](https://github.com/kylechui/nvim-surround) | Add/change/delete surrounding delimiter pairs with ease. Written with :heart: in Lua. |  |
 | [max397574/better-escape.nvim](https://github.com/max397574/better-escape.nvim) | Map keys without delay when typing |  |
 | [mcauley-penney/visual-whitespace.nvim](https://github.com/mcauley-penney/visual-whitespace.nvim) | Imitate VSCode's "Render Whitespace" feature in visual mode |  |
 | [mg979/vim-visual-multi](https://github.com/mg979/vim-visual-multi) | Multiple cursors plugin for vim/neovim |  |
-| [mrjones2014/smart-splits.nvim](https://github.com/mrjones2014/smart-splits.nvim) |  |  |
+| [mrjones2014/smart-splits.nvim](https://github.com/mrjones2014/smart-splits.nvim) | 🧠 Smart, seamless, directional navigation and resizing of Neovim + terminal multiplexer splits. Supports Zellij, Tmux, Wezterm, and Kitty. Think about splits in terms of "up/down/left/right". |  |
 | [nvim-treesitter/nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) | Nvim Treesitter configurations and abstraction layer |  |
 | [okuuva/auto-save.nvim](https://github.com/okuuva/auto-save.nvim) | 🧶 Automatically save your changes in NeoVim |  |
 | [sindrets/winshift.nvim](https://github.com/sindrets/winshift.nvim) | Rearrange your windows with ease. |  |
@@ -172,9 +172,9 @@ sudo docker start -ai MYnvim
 
 | Name | Description | Optional? |
 | ---- | ----------- | --------- |
-| [brianhuster/live-preview.nvim](https://github.com/brianhuster/live-preview.nvim) |  |  |
+| [brianhuster/live-preview.nvim](https://github.com/brianhuster/live-preview.nvim) | A Live Preview Plugin for Neovim that allows you to view Markdown, HTML (along with CSS, JavaScript), AsciiDoc, SVG files in a web browser with live updates. |  |
 | [folke/trouble.nvim](https://github.com/folke/trouble.nvim) | 🚦 A pretty diagnostics, references, telescope results, quickfix and location list to help you solve all the trouble your code is causing. |  |
-| [hedyhli/outline.nvim](https://github.com/hedyhli/outline.nvim) |  |  |
+| [hedyhli/outline.nvim](https://github.com/hedyhli/outline.nvim) | Fancy code outline sidebar to visualize and navigate code symbols in a tree hierarchy |  |
 | [jay-babu/mason-nvim-dap.nvim](https://github.com/jay-babu/mason-nvim-dap.nvim) |  |  |
 | [mason-org/mason-lspconfig.nvim](https://github.com/mason-org/mason-lspconfig.nvim) | Extension to mason.nvim that makes it easier to use lspconfig with mason.nvim. |  |
 | [mason-org/mason.nvim](https://github.com/mason-org/mason.nvim) | Portable package manager for Neovim that runs everywhere Neovim runs. Easily install and manage LSP servers, DAP servers, linters, and formatters. |  |
@@ -189,10 +189,10 @@ sudo docker start -ai MYnvim
 | [nvim-neotest/nvim-nio](https://github.com/nvim-neotest/nvim-nio) | A library for asynchronous IO in Neovim |  |
 | [rcarriga/nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) | A UI for nvim-dap |  |
 | [rcasia/neotest-java](https://github.com/rcasia/neotest-java) | Neotest adapter for Java. |  |
-| [smjonas/inc-rename.nvim](https://github.com/smjonas/inc-rename.nvim) |  |  |
+| [smjonas/inc-rename.nvim](https://github.com/smjonas/inc-rename.nvim) | Incremental LSP renaming based on Neovim's command-preview feature. |  |
 | [stevearc/conform.nvim](https://github.com/stevearc/conform.nvim) | Lightweight yet powerful formatter plugin for Neovim |  |
 | [theHamsta/nvim-dap-virtual-text](https://github.com/theHamsta/nvim-dap-virtual-text) |  |  |
-| [WhoIsSethDaniel/mason-tool-installer.nvim](https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim) |  |  |
+| [WhoIsSethDaniel/mason-tool-installer.nvim](https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim) | Install and upgrade third party tools automatically |  |
 
 ## Tools & Utilities Plugins
 
@@ -214,7 +214,7 @@ sudo docker start -ai MYnvim
 | [nvimtools/hydra.nvim](https://github.com/nvimtools/hydra.nvim) | Create custom submodes and menus |  |
 | [Owen-Dechow/graph_view_toml_parser](https://github.com/Owen-Dechow/graph_view_toml_parser) | TOML parser plugin for Neovim for use with https://github.com/Owen-Dechow/videre.nvim | _Optional_ |
 | [Owen-Dechow/graph_view_yaml_parser](https://github.com/Owen-Dechow/graph_view_yaml_parser) | YAML parser plugin for Neovim for use with https://github.com/Owen-Dechow/videre.nvim | _Optional_ |
-| [Owen-Dechow/videre.nvim](https://github.com/Owen-Dechow/videre.nvim) | JSON explorer using Neovim's terminal interface. | _Optional_ |
+| [Owen-Dechow/videre.nvim](https://github.com/Owen-Dechow/videre.nvim) | JSON/YAML/TOML explorer using Neovim's terminal interface. | _Optional_ |
 | [tpope/vim-dadbod](https://github.com/tpope/vim-dadbod) | dadbod.vim: Modern database interface for Vim |  |
 | [uga-rosa/translate.nvim](https://github.com/uga-rosa/translate.nvim) | Use any external translate command/API in nvim. |  |
 
@@ -233,12 +233,12 @@ sudo docker start -ai MYnvim
 | [HiPhish/rainbow-delimiters.nvim](https://github.com/HiPhish/rainbow-delimiters.nvim) | Rainbow delimiters for Neovim with Tree-sitter |  |
 | [jinh0/eyeliner.nvim](https://github.com/jinh0/eyeliner.nvim) | 👀 Move faster with unique f/F indicators. | _Optional_ |
 | [nhattVim/alpha-ascii.nvim](https://github.com/nhattVim/alpha-ascii.nvim) | A simple plugin for alpha-nvim that provides custom ASCII headers for the dashboard screen. |  |
-| [NMAC427/guess-indent.nvim](https://github.com/NMAC427/guess-indent.nvim) |  | _Optional_ |
+| [NMAC427/guess-indent.nvim](https://github.com/NMAC427/guess-indent.nvim) | Automatic indentation style detection for Neovim | _Optional_ |
 | [nvim-lualine/lualine.nvim](https://github.com/nvim-lualine/lualine.nvim) | A blazing fast and easy to configure neovim statusline plugin written in pure lua. |  |
 | [nvzone/showkeys](https://github.com/nvzone/showkeys) | Minimal Eye-candy keys screencaster for Neovim  200 ~ LOC |  |
 | [OXY2DEV/helpview.nvim](https://github.com/OXY2DEV/helpview.nvim) | A hackable & fancy vimdoc/help file viewer for Neovim |  |
 | [shellRaining/hlchunk.nvim](https://github.com/shellRaining/hlchunk.nvim) | This is the lua implementation of nvim-hlchunk, you can use this neovim plugin to highlight your indent line and the current chunk (context) your cursor stayed |  |
-| [tiagovla/scope.nvim](https://github.com/tiagovla/scope.nvim) | Revolutionize Your Neovim Tab Workflow: Introducing Enhanced Tab Scoping! |  |
+| [tiagovla/scope.nvim](https://github.com/tiagovla/scope.nvim) | Revolutionize your Neovim Tab workflow by introducing enhanced Tab scoping. |  |
 
 ## Games & Fun Plugins
 
