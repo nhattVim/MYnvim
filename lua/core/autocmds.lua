@@ -154,10 +154,13 @@ vim.api.nvim_create_autocmd("LspAttach", {
 
 -- Treesitter
 vim.api.nvim_create_autocmd("FileType", {
+    group = group,
     pattern = "*",
     callback = function(args)
         -- Use pcall to avoid errors if filetype doesn't have a parser
-        pcall(vim.treesitter.start, args.buf)
+        if pcall(vim.treesitter.start, args.buf) then
+            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
     end,
 })
 
@@ -167,7 +170,7 @@ vim.api.nvim_create_autocmd("FileType", {
 vim.api.nvim_create_user_command("CompileCppDebug", function()
     local input = vim.fn.expand("%:p")
     local output = vim.fn.expand("%:r") .. "_debug"
-    local cmd = string.format("g++ --debug %s -o %s", input, output)
+    local cmd = string.format("g++ --debug %s -o %s", vim.fn.shellescape(input), vim.fn.shellescape(output))
 
     local result = vim.fn.system(cmd)
 

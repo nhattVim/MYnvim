@@ -1,5 +1,3 @@
-local vim = vim or { fn = { expand = function() return "" end, stdpath = function() return "" end } }
-
 return {
     settings = {
         Lua = {
@@ -7,20 +5,13 @@ return {
                 enable = true,
             },
             diagnostics = {
-                globals = { "vim", "spec" },
+                globals = { "vim", "Snacks", "require" },
             },
             runtime = {
                 version = "LuaJIT",
-                special = {
-                    spec = "require",
-                },
             },
             workspace = {
                 checkThirdParty = false,
-                library = {
-                    [vim.fn.expand("$VIMRUNTIME/lua")] = true,
-                    [vim.fn.stdpath("config") .. "/lua"] = true,
-                },
                 ignoreDir = {
                     "unused",
                     "ascii",

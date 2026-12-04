@@ -1,6 +1,6 @@
 ---@diagnostic disable: undefined-field
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not (vim.uv or vim.loop).fs_stat(lazypath) then
+if not vim.uv.fs_stat(lazypath) then
     local out = vim.fn.system({
         "git",
         "clone",
@@ -26,7 +26,9 @@ local function import_plugin()
     local full_path = vim.fn.stdpath("config") .. "/lua/" .. plugin_base
     local imports = {}
 
-    table.insert(imports, { import = plugin_base })
+    if vim.fn.globpath(full_path, "*.lua", false, true)[1] then
+        table.insert(imports, { import = plugin_base })
+    end
 
     for _, folder in ipairs(vim.fn.globpath(full_path, "*", true, true)) do
         if vim.fn.isdirectory(folder) == 1 then

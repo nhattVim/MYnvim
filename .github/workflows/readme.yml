@@ -5,18 +5,14 @@ on:
     paths:
       - "lua/plugins/**"
       - ".github/workflows/readme.yml"
-      - ".github/readme/README.header.md"
-      - ".github/readme/README.footer.md"
+      - ".github/scripts/generate_readme.py"
   workflow_dispatch:
     inputs:
       force_update:
         description: "Force update README even if nothing changed"
         required: false
-        default: "false"
-        type: choice
-        options:
-          - "false"
-          - "true"
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -25,168 +21,27 @@ jobs:
   generate-readme:
     runs-on: ubuntu-latest
 
-    env:
-      README_FILE: README.md
-      HEADER_FILE: .github/readme/README.header.md
-      PLUGIN_FILE: .github/readme/README.plugins.md
-      FOOTER_FILE: .github/readme/README.footer.md
-      README_FULL: .github/readme/README.full.md
-      PLUGIN_FILE_TMP: .README.plugins.md
-      README_FULL_TEMP: .README.full.md
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Lua
-        uses: ljmf00/setup-lua@v1.0.0
-
-      - name: Install jq
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y jq
-
-      - name: Generate plugin list
+      - name: Generate README plugin list
+        id: generate
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
-          mkdir -p .cache
-
-          > "$PLUGIN_FILE_TMP"
-
-          declare -A plugin_to_group
-          declare -A grouped_plugins_temp
-
-          mapfile -t plugin_files < <(find lua/plugins -type f -name '*.lua' | grep -v '/unused/')
-
-          for plugin in "${plugin_files[@]}"; do
-            mapfile -t repos < <(
-              grep -oE '"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+"' "$plugin" \
-                | sed 's/"//g' \
-                | grep -vE '^\.' \
-                | grep -vE '^\$'
-            )
-
-            filename=$(basename "$plugin")
-            if [[ "$filename" =~ ^([a-z])\.(.+)\.lua$ ]]; then
-              prefix="${BASH_REMATCH[1]}"
-              case "$prefix" in
-                l) group="LSP & Language Support" ;;
-                u) group="UI & Appearance" ;;
-                t) group="Tools & Utilities" ;;
-                e) group="Editor & Core" ;;
-                c) group="Coding & Snippets" ;;
-                d) group="Dependencies & Core Libs" ;;
-                g) group="Games & Fun" ;;
-                *) continue ;;
-              esac
-            else
-              continue
-            fi
-
-            for name in "${repos[@]}"; do
-              plugin_to_group["$name"]="$group"
-              grouped_plugins_temp["$group"]+="$name"$'\n'
-            done
-          done
-
-          declare -A final_plugins
-          for group in "${!grouped_plugins_temp[@]}"; do
-            while read -r name; do
-              [ -z "$name" ] && continue
-              final_plugins["$name"]=1
-            done <<< "${grouped_plugins_temp[$group]}"
-          done
-
-          mapfile -t sorted_groups < <(printf "%s\n" "${plugin_to_group[@]}" | sort -u)
-
-          for group in "${sorted_groups[@]}"; do
-            plugins_in_group=()
-            for name in "${!plugin_to_group[@]}"; do
-              [[ "${plugin_to_group[$name]}" == "$group" ]] && plugins_in_group+=("$name")
-            done
-            [ ${#plugins_in_group[@]} -eq 0 ] && continue
-
-            echo "## $group Plugins" >> "$PLUGIN_FILE_TMP"
-            echo "" >> "$PLUGIN_FILE_TMP"
-            echo "| Name | Description | Optional? |" >> "$PLUGIN_FILE_TMP"
-            echo "| ---- | ----------- | --------- |" >> "$PLUGIN_FILE_TMP"
-
-            IFS=$'\n' sorted_plugins=($(sort <<<"${plugins_in_group[*]}"))
-            unset IFS
-
-            for name in "${sorted_plugins[@]}"; do
-              [ -z "$name" ] && continue
-
-              cache_file=".cache/$(echo "$name" | sed 's|/|_|g').json"
-              if [ -f "$cache_file" ]; then
-                desc=$(jq -r '.description' "$cache_file")
-              else
-                curl -s --retry 3 -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/$name" -o "$cache_file"
-                desc=$(jq -r '.description' "$cache_file")
-              fi
-
-              [[ "$desc" == "null" ]] && desc=""
-              optional=""
-              files=$(grep -rl "$name" lua/plugins | grep -v '/unused/' || true)
-              for file in $files; do
-                if grep -qiE "\"$name\".*optional" "$file"; then
-                  optional="_Optional_"
-                  break
-                fi
-              done
-
-              echo "| [$name](https://github.com/$name) | $desc | $optional |" >> "$PLUGIN_FILE_TMP"
-            done
-
-            echo "" >> "$PLUGIN_FILE_TMP"
-          done
-
-          rm -rf .cache
-
-      - name: Compare plugin list content
-        id: compare
-        run: |
-          {
-            cat "$HEADER_FILE"
-            echo ""
-            cat "$PLUGIN_FILE_TMP"
-            echo ""
-            cat "$FOOTER_FILE"
-          } > "$README_FULL_TEMP"
-
-          if cmp -s "$README_FULL_TEMP" "$README_FULL"; then
-            if [ "${{ github.event.inputs.force_update }}" = "true" ]; then
-              echo "Forced update"
-              echo "changed=true" >> $GITHUB_OUTPUT
-            else
-              echo "No change"
-              echo "changed=false" >> $GITHUB_OUTPUT
-            fi
-          else
-            echo "File changed"
-            echo "changed=true" >> $GITHUB_OUTPUT
+          FORCE_FLAG=""
+          if [ "${{ github.event.inputs.force_update }}" = "true" ]; then
+            FORCE_FLAG="--force"
           fi
+          python3 .github/scripts/generate_readme.py $FORCE_FLAG
 
-      - name: Finalize full README if changed or forced
-        if: steps.compare.outputs.changed == 'true'
-        run: |
-          mv "$PLUGIN_FILE_TMP" "$PLUGIN_FILE"
-          mv "$README_FULL_TEMP" "$README_FULL"
-
-          {
-            echo "<p align='right'><em>Last updated: $(date -u -d '+7 hour' '+%Y-%m-%d %H:%M UTC+7')</em></p>"
-            echo ""
-            cat "$README_FULL"
-          } > "$README_FILE"
-
-      - name: Commit & Push if changed or forced
-        if: steps.compare.outputs.changed == 'true'
+      - name: Commit & Push if changed
+        if: steps.generate.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$README_FILE" "$PLUGIN_FILE" "$README_FULL"
+          git add README.md
           git commit \
             -m "chore(readme): 🤖 Auto-generate README" \
             -m "Updated at: $(date -u -d '+7 hour' '+%Y-%m-%d %H:%M UTC+7')"

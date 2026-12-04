@@ -15,10 +15,9 @@ if vim.g.transparent then
 end
 
 -- Set title color
-vim.g.neovide_title_background_color =
-    string.format("%x", vim.api.nvim_get_hl(0, { id = vim.api.nvim_get_hl_id_by_name("Normal") }).bg)
-vim.g.neovide_title_text_color =
-    string.format("%x", vim.api.nvim_get_hl(0, { id = vim.api.nvim_get_hl_id_by_name("Normal") }).bg)
+local normal_bg = vim.api.nvim_get_hl(0, { name = "Normal" }).bg or 0
+vim.g.neovide_title_background_color = string.format("%06x", normal_bg)
+vim.g.neovide_title_text_color = string.format("%06x", normal_bg)
 
 -- Fix mouse
 vim.keymap.set({ "n", "v" }, "<LeftMouse><LeftMouse>", "")
@@ -35,7 +34,7 @@ if f then
     local dir = f:read("*l")
     f:close()
     if dir and dir ~= "" and vim.fn.isdirectory(dir) == 1 then
-        vim.cmd("cd " .. dir)
+        vim.cmd("cd " .. vim.fn.fnameescape(dir))
     else
         vim.cmd("cd ~")
     end
